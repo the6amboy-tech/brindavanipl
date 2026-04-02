@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IPL Live Stream & Scores</title>
+    <style>
+        :root { --primary: #021631; --secondary: #ef4123; --accent: #ffb400; --light: #f4f7f6; }
+        body { font-family: 'Arial', sans-serif; background-color: var(--light); margin: 0; padding: 0; }
+        
+        /* Header */
+        header { background: var(--primary); color: white; padding: 20px; text-align: center; border-bottom: 4px solid var(--secondary); }
+        
+        .container { max-width: 1100px; margin: 20px auto; padding: 20px; }
+        
+        /* Live Score Section */
+        .score-box { background: white; border-radius: 15px; padding: 25px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); margin-bottom: 40px; text-align: center; }
+        .match-title { color: var(--primary); font-size: 1.5rem; font-weight: bold; margin-bottom: 15px; }
+        .score-display { display: flex; justify-content: space-around; align-items: center; margin: 20px 0; }
+        .team-score { font-size: 1.8rem; font-weight: bold; }
+        .status { color: #d32f2f; font-weight: bold; font-size: 1.1rem; }
+
+        /* Video/Stream Section */
+        .section-title { border-left: 5px solid var(--secondary); padding-left: 15px; margin-bottom: 20px; color: var(--primary); }
+        .video-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+        .video-card { background: #000; border-radius: 12px; overflow: hidden; position: relative; padding-top: 56.25%; }
+        .video-card iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
+
+        .no-login-badge { background: #4CAF50; color: white; padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; vertical-align: middle; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>IPL CRICKET CENTRAL</h1>
+    <p>Live Scores & Match Highlights <span class="no-login-badge">Free - No Login</span></p>
+</header>
+
+<div class="container">
+    
+    <h2 class="section-title">Live Scorecard</h2>
+    <div id="live-score-app" class="score-box">
+        <p>Fetching latest match data...</p>
+    </div>
+
+    <h2 class="section-title">Match Highlights</h2>
+    <div class="video-grid">
+        <div class="video-card">
+            <iframe src="https://www.youtube.com/embed/videoseries?list=PLzUreIueVjH9l6M9nC9qSsq7R_D2Xp2-S" allowfullscreen></iframe>
+        </div>
+        <div class="video-card">
+            <iframe src="https://www.youtube.com/embed?listType=user_uploads&list=IPL" allowfullscreen></iframe>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    const API_CONFIG = {
+        url: 'https://cricbuzz-cricket.p.rapidapi.com/mcenter/v1/40381/hscard',
+        headers: {
+            'x-rapidapi-key': 'e24b621169mshf329dd7913326efp177f5djsn4853e16cfc03',
+            'x-rapidapi-host': 'cricbuzz-cricket.p.rapidapi.com'
+        }
+    };
+
+    async function getLiveScore() {
+        try {
+            const response = await fetch(API_CONFIG.url, {
+                method: 'GET',
+                headers: API_CONFIG.headers
+            });
+            const data = await response.json();
+            renderScore(data);
+        } catch (error) {
+            console.error('Error:', error);
+            document.getElementById('live-score-app').innerHTML = "Unable to load scores. Check API limits.";
+        }
+    }
+
+    function renderScore(data) {
+        const container = document.getElementById('live-score-app');
+        
+        // Handling the Cricbuzz HSCARD data structure
+        const matchName = data.matchHeader?.matchDescription || "IPL Match";
+        const team1 = data.matchHeader?.team1?.name || "Team 1";
+        const team2 = data.matchHeader?.team2?.name || "Team 2";
+        const status = data.status || "Match in Progress";
+        
+        // Extract scores if available in the response
+        const score1 = data.scoreCard?.[0]?.scoreDetails?.runs || "0";
+        const wickets1 = data.scoreCard?.[0]?.scoreDetails?.wickets || "0";
+
+        container.innerHTML = `
+            <div class="match-title">${matchName}</div>
+            <div class="score-display">
+                <div class="team-score">${team1}</div>
+                <div style="font-size: 2rem; color: var(--secondary);">VS</div>
+                <div class="team-score">${team2}</div>
+            </div>
+            <div class="status">${status}</div>
+            <p style="margin-top:15px; font-size:0.9rem; color:#666;">Auto-updates every 30 seconds</p>
+        `;
+    }
+
+    // Initial Load
+    getLiveScore();
+    // Refresh every 30 seconds
+    setInterval(getLiveScore, 30000);
+</script>
+
+</body>
+</html>
